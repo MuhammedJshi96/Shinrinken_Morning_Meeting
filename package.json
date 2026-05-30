@@ -1,0 +1,50 @@
+{
+  "name": "morning-meeting-lab-duty-app",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "db:seed": "prisma db seed",
+    "people:sync-real": "tsx scripts/sync-real-people.ts",
+    "people:cleanup-demo": "tsx scripts/cleanup-demo-people.ts",
+    "library:sync": "tsx scripts/sync-guidance-library.ts",
+    "pipettes:sync-models": "tsx scripts/sync-pipette-models.ts",
+    "assignments:reset-clean": "tsx scripts/reset-assignment-memory.ts",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "7.8.0",
+    "@prisma/client": "7.8.0",
+    "better-sqlite3": "12.10.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "dotenv": "17.4.2",
+    "lucide-react": "1.16.0",
+    "next": "16.2.6",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "3.6.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.0",
+    "@types/better-sqlite3": "7.6.13",
+    "@types/node": "25.9.1",
+    "@types/react": "19.2.15",
+    "@types/react-dom": "19.2.3",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.2.6",
+    "postcss": "8.5.15",
+    "prisma": "7.8.0",
+    "tailwindcss": "4.3.0",
+    "tsx": "4.22.3",
+    "typescript": "6.0.3",
+    "vitest": "4.1.7"
+  }
+}

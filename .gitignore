@@ -1,0 +1,21 @@
+# Dependencies and Next.js output
+node_modules/
+.next/
+out/
+
+# Local-only databases, backups, and temporary files
+prisma/*.db
+prisma/*.db-journal
+backups/*.db
+backups/*.csv
+.npm-cache/
+.corepack/
+.tools/
+.pnpm-store/
+generated/prisma/
+
+# Local secrets and editor files
+.env.local
+.env.*.local
+.DS_Store
+*.log
