@@ -1,0 +1,600 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Semester {
+  id                     Int    @id @default(autoincrement())
+  name                   String
+  startDate              DateTime @map("start_date")
+  endDate                DateTime @map("end_date")
+  status                 String
+  copiedFromSemesterId   Int?   @map("copied_from_semester_id")
+  copiedFromSemester     Semester? @relation("SemesterCopy", fields: [copiedFromSemesterId], references: [id])
+  copiedSemesters        Semester[] @relation("SemesterCopy")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+  roleAssignments        RoleAssignment[]
+  taskOccurrences        TaskOccurrence[]
+  dutyCounts             DutyCount[]
+  equipmentOccurrences   EquipmentCheckOccurrence[]
+  pipetteOccurrences     PipetteCheckOccurrence[]
+  pipetteDetailedChecks  PipetteDetailedCheckSession[]
+  cleaningGroups         CleaningGroup[]
+  cleaningOccurrences    CleaningOccurrence[]
+  complianceRecords      ComplianceRecord[]
+  wasteRecords           WasteDisposalRecord[]
+  safetySchedules        SafetySchedule[]
+
+  @@map("semesters")
+}
+
+model Person {
+  id                       Int    @id @default(autoincrement())
+  name                     String
+  roleType                 String @map("role_type")
+  email                    String?
+  active                   Boolean @default(true)
+  createdAt                DateTime @default(now()) @map("created_at")
+  updatedAt                DateTime @updatedAt @map("updated_at")
+  localAccessProfiles      LocalAccessProfile[]
+  roleAssignments          RoleAssignment[]
+  dutyAssignments          DutyAssignment[]
+  taskChecks               TaskOccurrence[] @relation("TaskCheckedBy")
+  dutyCounts               DutyCount[]
+  equipmentAssignments     EquipmentCheckAssignment[]
+  equipmentChecks          EquipmentCheckOccurrence[] @relation("EquipmentCheckedBy")
+  pipetteSchedules         PipetteCheckSchedule[]
+  pipetteAssignments       PipetteCheckOccurrence[] @relation("PipetteAssignedTo")
+  pipetteChecks            PipetteCheckOccurrence[] @relation("PipetteCheckedBy")
+  pipetteDetailedChecks    PipetteDetailedCheckSession[]
+  cleaningMemberships      CleaningGroupMember[]
+  cleaningAssignments      CleaningOccurrenceAssignment[]
+  complianceOwned          ComplianceModule[] @relation("CompliancePersonInCharge")
+  complianceRecords        ComplianceRecord[] @relation("ComplianceSubject")
+  complianceChecks         ComplianceRecord[] @relation("ComplianceCheckedBy")
+  wasteAssignments         WasteDisposalAssignment[]
+  wasteSupervisions        WasteDisposalRecord[] @relation("WasteSupervisor")
+  safetyAssignments        SafetyAssignment[]
+
+  @@map("people")
+}
+
+model LocalAccessProfile {
+  id        Int    @id @default(autoincrement())
+  label     String
+  appRole   String @map("app_role")
+  personId  Int?   @map("person_id")
+  person    Person? @relation(fields: [personId], references: [id])
+  isDefault Boolean @default(false) @map("is_default")
+
+  @@map("local_access_profiles")
+}
+
+model Room {
+  id              Int    @id @default(autoincrement())
+  code            String @unique
+  name            String
+  equipment       Equipment[]
+  checkTemplates  EquipmentCheckTemplate[]
+  cleaningGroups  CleaningGroup[]
+
+  @@map("rooms")
+}
+
+model Equipment {
+  id               Int    @id @default(autoincrement())
+  slug             String @unique
+  name             String
+  roomId           Int?   @map("room_id")
+  room             Room?  @relation(fields: [roomId], references: [id])
+  category         String?
+  active           Boolean @default(true)
+  checkTemplates   EquipmentCheckTemplate[]
+  checkOccurrences EquipmentCheckOccurrence[]
+
+  @@map("equipment")
+}
+
+model SafetyTopic {
+  id    Int    @id @default(autoincrement())
+  title String @unique
+
+  @@map("safety_topics")
+}
+
+model NmrType {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  @@map("nmr_types")
+}
+
+model Role {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  assignments RoleAssignment[]
+
+  @@map("roles")
+}
+
+model RoleAssignment {
+  id         Int    @id @default(autoincrement())
+  semesterId Int    @map("semester_id")
+  semester   Semester @relation(fields: [semesterId], references: [id])
+  roleId     Int    @map("role_id")
+  role       Role   @relation(fields: [roleId], references: [id])
+  personId   Int    @map("person_id")
+  person     Person @relation(fields: [personId], references: [id])
+  position   Int
+
+  @@unique([semesterId, roleId, position])
+  @@map("role_assignments")
+}
+
+model TaskTemplate {
+  id             Int    @id @default(autoincrement())
+  key            String @unique
+  title          String
+  category       String
+  frequency      String
+  maxAssignees  Int    @default(1) @map("max_assignees")
+  occurrences    TaskOccurrence[]
+
+  @@map("task_templates")
+}
+
+model TaskOccurrence {
+  id           Int    @id @default(autoincrement())
+  templateId   Int    @map("template_id")
+  template     TaskTemplate @relation(fields: [templateId], references: [id])
+  semesterId   Int    @map("semester_id")
+  semester     Semester @relation(fields: [semesterId], references: [id])
+  dutyDate     DateTime @map("duty_date")
+  status       String
+  checkedById  Int?   @map("checked_by_id")
+  checkedBy    Person? @relation("TaskCheckedBy", fields: [checkedById], references: [id])
+  checkedDate  DateTime? @map("checked_date")
+  notes        String?
+  assignments  DutyAssignment[]
+
+  @@unique([templateId, semesterId, dutyDate])
+  @@map("task_occurrences")
+}
+
+model DutyAssignment {
+  id           Int    @id @default(autoincrement())
+  occurrenceId Int    @map("occurrence_id")
+  occurrence   TaskOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  personId     Int    @map("person_id")
+  person       Person @relation(fields: [personId], references: [id])
+  position     Int
+
+  @@unique([occurrenceId, position])
+  @@unique([occurrenceId, personId])
+  @@map("duty_assignments")
+}
+
+model DutyCount {
+  id                Int    @id @default(autoincrement())
+  semesterId        Int    @map("semester_id")
+  semester          Semester @relation(fields: [semesterId], references: [id])
+  personId          Int    @map("person_id")
+  person            Person @relation(fields: [personId], references: [id])
+  taskKey           String @map("task_key")
+  assignedCount     Int    @default(0) @map("assigned_count")
+  completedCount    Int    @default(0) @map("completed_count")
+  missedCount       Int    @default(0) @map("missed_count")
+  lastAssignedDate  DateTime? @map("last_assigned_date")
+  lastCompletedDate DateTime? @map("last_completed_date")
+
+  @@unique([semesterId, personId, taskKey])
+  @@map("duty_counts")
+}
+
+model EquipmentCheckTemplate {
+  id          Int    @id @default(autoincrement())
+  equipmentId Int    @map("equipment_id")
+  equipment   Equipment @relation(fields: [equipmentId], references: [id])
+  roomId      Int?   @map("room_id")
+  room        Room?  @relation(fields: [roomId], references: [id])
+  dayOfWeek   Int    @map("day_of_week")
+  weekPattern String @map("week_pattern")
+  criteria    String?
+  occurrences EquipmentCheckOccurrence[]
+
+  @@map("equipment_check_templates")
+}
+
+model EquipmentCheckOccurrence {
+  id                 Int    @id @default(autoincrement())
+  templateId         Int    @map("template_id")
+  template           EquipmentCheckTemplate @relation(fields: [templateId], references: [id])
+  equipmentId        Int    @map("equipment_id")
+  equipment          Equipment @relation(fields: [equipmentId], references: [id])
+  semesterId         Int    @map("semester_id")
+  semester           Semester @relation(fields: [semesterId], references: [id])
+  checkDate          DateTime @map("check_date")
+  semesterWeekNumber Int    @map("semester_week_number")
+  weekPattern        String @map("week_pattern")
+  dayOfWeek          Int    @map("day_of_week")
+  roomOrArea         String @map("room_or_area")
+  equipmentName      String @map("equipment_name")
+  status             String
+  notes              String?
+  checkedById        Int?   @map("checked_by_id")
+  checkedBy          Person? @relation("EquipmentCheckedBy", fields: [checkedById], references: [id])
+  checkedAt          DateTime? @map("checked_at")
+  assignments        EquipmentCheckAssignment[]
+
+  @@unique([templateId, semesterId, checkDate])
+  @@map("equipment_check_occurrences")
+}
+
+model EquipmentCheckAssignment {
+  id           Int    @id @default(autoincrement())
+  occurrenceId Int    @map("occurrence_id")
+  occurrence   EquipmentCheckOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  personId     Int    @map("person_id")
+  person       Person @relation(fields: [personId], references: [id])
+  position     Int
+
+  @@unique([occurrenceId, position])
+  @@unique([occurrenceId, personId])
+  @@map("equipment_check_assignments")
+}
+
+model Pipette {
+  id          Int    @id @default(autoincrement())
+  slug        String @unique
+  room        String
+  number      String
+  volumeRange String? @map("volume_range")
+  modelId     Int?   @map("model_id")
+  model       PipetteModel? @relation(fields: [modelId], references: [id])
+  schedules   PipetteCheckSchedule[]
+  detailedChecks PipetteDetailedCheckSession[]
+
+  @@unique([room, number])
+  @@map("pipettes")
+}
+
+model PipetteModel {
+  id              Int    @id @default(autoincrement())
+  slug            String @unique
+  manufacturer    String
+  series          String
+  modelCode       String @map("model_code")
+  displayName     String @map("display_name")
+  channelType     String @map("channel_type")
+  channels        Int    @default(1)
+  volumeMinUl     Float? @map("volume_min_ul")
+  volumeMaxUl     Float? @map("volume_max_ul")
+  incrementUl     Float? @map("increment_ul")
+  manualFileName  String? @map("manual_file_name")
+  manualPage      String? @map("manual_page")
+  notes           String?
+  active          Boolean @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  pipettes        Pipette[]
+  criteria        PipetteModelCriterion[]
+  detailedChecks  PipetteDetailedCheckSession[]
+
+  @@unique([manufacturer, series, modelCode])
+  @@map("pipette_models")
+}
+
+model PipetteModelCriterion {
+  id                       Int    @id @default(autoincrement())
+  modelId                  Int    @map("model_id")
+  model                    PipetteModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  targetVolumeUl           Float  @map("target_volume_ul")
+  accuracyPercentLimit     Float? @map("accuracy_percent_limit")
+  accuracyUlLimit          Float? @map("accuracy_ul_limit")
+  precisionCvPercentLimit  Float? @map("precision_cv_percent_limit")
+  precisionUlLimit         Float? @map("precision_ul_limit")
+  sequence                 Int    @default(1)
+  notes                    String?
+
+  @@unique([modelId, targetVolumeUl])
+  @@map("pipette_model_criteria")
+}
+
+model PipetteCheckSchedule {
+  id                        Int    @id @default(autoincrement())
+  pipetteId                 Int    @map("pipette_id")
+  pipette                   Pipette @relation(fields: [pipetteId], references: [id])
+  weekPattern               String @map("week_pattern")
+  dayOfWeek                 Int    @map("day_of_week")
+  assignedPersonPlaceholder String @map("assigned_person_placeholder")
+  assignedPersonId          Int?   @map("assigned_person_id")
+  assignedPerson            Person? @relation(fields: [assignedPersonId], references: [id])
+  occurrences               PipetteCheckOccurrence[]
+
+  @@unique([pipetteId, weekPattern, dayOfWeek])
+  @@map("pipette_check_schedules")
+}
+
+model PipetteCheckOccurrence {
+  id               Int    @id @default(autoincrement())
+  scheduleId       Int    @map("schedule_id")
+  schedule         PipetteCheckSchedule @relation(fields: [scheduleId], references: [id])
+  semesterId       Int    @map("semester_id")
+  semester         Semester @relation(fields: [semesterId], references: [id])
+  checkDate        DateTime @map("check_date")
+  status           String
+  notes            String?
+  assignedPersonId Int?   @map("assigned_person_id")
+  assignedPerson   Person? @relation("PipetteAssignedTo", fields: [assignedPersonId], references: [id])
+  checkedById      Int?   @map("checked_by_id")
+  checkedBy        Person? @relation("PipetteCheckedBy", fields: [checkedById], references: [id])
+  checkedAt        DateTime? @map("checked_at")
+
+  @@unique([scheduleId, semesterId, checkDate])
+  @@map("pipette_check_occurrences")
+}
+
+model PipetteDetailedCheckSession {
+  id           Int    @id @default(autoincrement())
+  semesterId   Int    @map("semester_id")
+  semester     Semester @relation(fields: [semesterId], references: [id])
+  pipetteId    Int?   @map("pipette_id")
+  pipette      Pipette? @relation(fields: [pipetteId], references: [id])
+  modelId      Int    @map("model_id")
+  model        PipetteModel @relation(fields: [modelId], references: [id])
+  checkerId    Int?   @map("checker_id")
+  checker      Person? @relation(fields: [checkerId], references: [id])
+  checkDate    DateTime @map("check_date")
+  mode         String
+  triesPerTarget Int  @map("tries_per_target")
+  zFactor      Float @default(1.0034) @map("z_factor")
+  temperatureC Float? @map("temperature_c")
+  airPressureKpa Float? @map("air_pressure_kpa")
+  humidityPercent Float? @map("humidity_percent")
+  balanceId    String? @map("balance_id")
+  status       String
+  summaryJson  String? @map("summary_json")
+  notes        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  measurements PipetteDetailedMeasurement[]
+
+  @@map("pipette_detailed_check_sessions")
+}
+
+model PipetteDetailedMeasurement {
+  id               Int    @id @default(autoincrement())
+  sessionId        Int    @map("session_id")
+  session          PipetteDetailedCheckSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  criterionId      Int?   @map("criterion_id")
+  targetVolumeUl   Float  @map("target_volume_ul")
+  trialNumber      Int    @map("trial_number")
+  measuredMassMg   Float  @map("measured_mass_mg")
+  measuredVolumeUl Float  @map("measured_volume_ul")
+  errorUl          Float  @map("error_ul")
+  errorPercent     Float  @map("error_percent")
+  imagePath        String? @map("image_path")
+  notes            String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@unique([sessionId, targetVolumeUl, trialNumber])
+  @@map("pipette_detailed_measurements")
+}
+
+model CleaningGroup {
+  id         Int    @id @default(autoincrement())
+  semesterId Int    @map("semester_id")
+  semester   Semester @relation(fields: [semesterId], references: [id])
+  roomId     Int    @map("room_id")
+  room       Room   @relation(fields: [roomId], references: [id])
+  members    CleaningGroupMember[]
+
+  @@unique([semesterId, roomId])
+  @@map("cleaning_groups")
+}
+
+model CleaningGroupMember {
+  id       Int    @id @default(autoincrement())
+  groupId  Int    @map("group_id")
+  group    CleaningGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  personId Int    @map("person_id")
+  person   Person @relation(fields: [personId], references: [id])
+
+  @@unique([groupId, personId])
+  @@map("cleaning_group_members")
+}
+
+model CleaningOccurrence {
+  id           Int    @id @default(autoincrement())
+  semesterId   Int    @map("semester_id")
+  semester     Semester @relation(fields: [semesterId], references: [id])
+  taskType     String @map("task_type")
+  roomOrArea   String @map("room_or_area")
+  startDate    DateTime @map("start_date")
+  endDate      DateTime? @map("end_date")
+  weekNumber   Int?   @map("week_number")
+  item         String?
+  status       String
+  notes        String?
+  assignments  CleaningOccurrenceAssignment[]
+
+  @@map("cleaning_occurrences")
+}
+
+model CleaningOccurrenceAssignment {
+  id           Int    @id @default(autoincrement())
+  occurrenceId Int    @map("occurrence_id")
+  occurrence   CleaningOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+  personId     Int    @map("person_id")
+  person       Person @relation(fields: [personId], references: [id])
+  position     Int
+
+  @@unique([occurrenceId, position])
+  @@map("cleaning_occurrence_assignments")
+}
+
+model ComplianceModule {
+  id               Int    @id @default(autoincrement())
+  name             String @unique
+  personInChargeId Int?   @map("person_in_charge_id")
+  personInCharge   Person? @relation("CompliancePersonInCharge", fields: [personInChargeId], references: [id])
+  records          ComplianceRecord[]
+
+  @@map("compliance_modules")
+}
+
+model ComplianceRecord {
+  id          Int    @id @default(autoincrement())
+  semesterId  Int    @map("semester_id")
+  semester    Semester @relation(fields: [semesterId], references: [id])
+  moduleId    Int    @map("module_id")
+  module      ComplianceModule @relation(fields: [moduleId], references: [id])
+  personId    Int    @map("person_id")
+  person      Person @relation("ComplianceSubject", fields: [personId], references: [id])
+  status      String
+  checkedById Int?   @map("checked_by_id")
+  checkedBy   Person? @relation("ComplianceCheckedBy", fields: [checkedById], references: [id])
+  checkedAt   DateTime? @map("checked_at")
+  notes       String?
+
+  @@unique([semesterId, moduleId, personId])
+  @@map("compliance_records")
+}
+
+model WasteDisposalRecord {
+  id                           Int    @id @default(autoincrement())
+  semesterId                   Int    @map("semester_id")
+  semester                     Semester @relation(fields: [semesterId], references: [id])
+  month                        String
+  disposalDate                 DateTime? @map("disposal_date")
+  disposalTime                 String? @map("disposal_time")
+  documentSubmissionDeadline   DateTime? @map("document_submission_deadline")
+  normalWasteCans              Int?   @map("normal_waste_cans")
+  halogenWasteCans             Int?   @map("halogen_waste_cans")
+  totalCans                    Int?   @map("total_cans")
+  status                       String
+  supervisorConfirmationStatus String @map("supervisor_confirmation_status")
+  supervisorId                 Int?   @map("supervisor_id")
+  supervisor                   Person? @relation("WasteSupervisor", fields: [supervisorId], references: [id])
+  notes                        String?
+  assignments                  WasteDisposalAssignment[]
+
+  @@map("waste_disposal_records")
+}
+
+model WasteDisposalAssignment {
+  id       Int    @id @default(autoincrement())
+  recordId Int    @map("record_id")
+  record   WasteDisposalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  personId Int    @map("person_id")
+  person   Person @relation(fields: [personId], references: [id])
+  position Int
+
+  @@unique([recordId, position])
+  @@map("waste_disposal_assignments")
+}
+
+model SafetySchedule {
+  id         Int    @id @default(autoincrement())
+  semesterId Int    @map("semester_id")
+  semester   Semester @relation(fields: [semesterId], references: [id])
+  date       DateTime
+  day        String
+  type       String
+  topic      String?
+  status     String
+  notes      String?
+  assignments SafetyAssignment[]
+
+  @@map("safety_schedule")
+}
+
+model SafetyAssignment {
+  id         Int    @id @default(autoincrement())
+  scheduleId Int    @map("schedule_id")
+  schedule   SafetySchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  personId   Int    @map("person_id")
+  person     Person @relation(fields: [personId], references: [id])
+  position   Int
+
+  @@unique([scheduleId, position])
+  @@map("safety_assignments")
+}
+
+model InventoryColumn {
+  id                 Int    @id @default(autoincrement())
+  inventoryType      String @map("inventory_type")
+  maker              String?
+  particleSize       String? @map("particle_size")
+  diameterLength     String? @map("diameter_length")
+  serialNumber       String? @map("serial_number")
+  lotNumber          String? @map("lot_number")
+  columnName         String? @map("column_name")
+  confirmationDate   DateTime? @map("confirmation_date")
+
+  @@map("inventory_columns")
+}
+
+model GuidanceLibraryItem {
+  id       Int    @id @default(autoincrement())
+  title    String
+  category String
+  link     String?
+  notes    String?
+
+  @@map("guidance_library_items")
+}
+
+model PolicyPage {
+  id      Int    @id @default(autoincrement())
+  slug    String @unique
+  title   String
+  content String
+
+  @@map("policy_pages")
+}
+
+model Comment {
+  id         Int    @id @default(autoincrement())
+  entityType String @map("entity_type")
+  entityId   Int    @map("entity_id")
+  body       String
+  authorName String? @map("author_name")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("comments")
+}
+
+model Attachment {
+  id         Int    @id @default(autoincrement())
+  entityType String @map("entity_type")
+  entityId   Int    @map("entity_id")
+  fileName   String @map("file_name")
+  filePath   String @map("file_path")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("attachments")
+}
+
+model AppSetting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+
+  @@map("app_settings")
+}
+
+model BackupLog {
+  id          Int    @id @default(autoincrement())
+  createdAt   DateTime @default(now()) @map("created_at")
+  fileName    String @map("file_name")
+  backupType  String @map("backup_type")
+  notes       String?
+
+  @@map("backups_log")
+}

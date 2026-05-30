@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --shadow-card: 0 12px 34px rgba(15, 42, 55, 0.07);
+}
+
+:root {
+  --background: 204 33% 97%;
+  --foreground: 202 36% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 202 36% 15%;
+  --primary: 184 69% 28%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 183 30% 94%;
+  --secondary-foreground: 185 58% 21%;
+  --muted: 210 22% 95%;
+  --muted-foreground: 209 12% 45%;
+  --accent: 42 96% 57%;
+  --accent-foreground: 32 60% 18%;
+  --border: 205 22% 88%;
+  --input: 205 22% 82%;
+  --ring: 184 69% 28%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  color: hsl(var(--foreground));
+  background:
+    radial-gradient(circle at top right, rgba(41, 181, 172, 0.08), transparent 34rem),
+    hsl(var(--background));
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
